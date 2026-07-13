@@ -1,26 +1,37 @@
+import math
+
 import ursina
 from ursina.shaders import lit_with_shadows_shader
+import ursina_utils
+import cube_group
 
 app = ursina.Ursina()
 
-box = ursina.Entity(
-    model='cube',
-    color=ursina.color.red,
-    position=(0, 0, 2),
-    shader=lit_with_shadows_shader,
-    rotation=(0, 0, 0),
-)
+# Create a parent entity to hold all cubes
+scene = ursina.Entity()
 
-sun = ursina.DirectionalLight(shadows=True, intensity=0.8)
-sun.look_at(ursina.Vec3(1, -1, -1))
-ambient = ursina.AmbientLight(color=ursina.color.rgb(90, 90, 90))
+ursina_utils.create_axis_helper(parent=scene)
+cube_group = cube_group.CubeGroup(parent=scene)
 
-ursina.camera.position = (3, 2, -6)
-ursina.camera.look_at(box)
+sun = ursina.PointLight(shadows=True, intensity=0.8, position=(5, 5, -5), range=20)
+
+ambient = ursina.AmbientLight(color=ursina.color.rgb(180, 180, 180))
+
+ursina.camera.position = (0, 0, -10)
+ursina.camera.look_at(ursina.Vec3(0, 0, 0))
+
+# rotate whole grid as a group
+rotation = 0
+wave_time = 0
+
 
 def update():
-    if ursina.mouse.left:  # drag with left mouse button
-        box.rotation_y += ursina.mouse.velocity.x * 100
-        box.rotation_x += ursina.mouse.velocity.y * 100
+    global rotation, wave_time
+    rotation += ursina.time.dt * 20
+    wave_time += ursina.time.dt * 2.5
+
+    scene.rotation_y = rotation
+    scene.rotation_x = 16 * math.sin(wave_time)
+    scene.rotation_z = 8 * math.sin(wave_time * 0.7)
 
 app.run()
