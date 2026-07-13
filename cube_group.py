@@ -1,7 +1,7 @@
 import ursina_utils
 
 #U:+y:W, D:-y:Y, F:+z:G, B:-z:B, R:+x:R, L:-x:O
-#U:OK, D:OK, F:OK, B:OK, R:NOTOK, L:NOTOK
+#U:OK, D:OK, F:NOTOKCOLORSFLIPPED, B:NOTOKCOLORSFLIPPED, R:NOTOKCOLORSROTATED, L:NOTOKCOLORSROTATED
 
 
 class Cubie:
@@ -26,8 +26,7 @@ class Cubie:
     def update_pose(self, position, orientation):
         self.position = position
         self.orientation = orientation
-        self.ursina_entity.position = position
-        self.ursina_entity.rotation = orientation
+        ursina_utils.update_entity_pose(self.ursina_entity, position, orientation)
 
 class CubeGroup:
     def __init__(self, parent):
@@ -36,35 +35,35 @@ class CubeGroup:
         self.create_cubes()
 
     def create_cubes(self):
+        d = ursina_utils.CUBIE_HALF_SIZE * 2 * 1.01
         self.cubes["cube_0_0_0"] = Cubie(position=(0, 0, 0), face_colors="------", ursina_parent=self.parent)
         # Cross:
-        self.cubes["cube_0_p1_0"] = Cubie(position=(0, 1.5, 0), face_colors="W-----", ursina_parent=self.parent)
-        self.cubes["cube_0_m1_0"] = Cubie(position=(0, -1.5, 0), face_colors="-Y----", ursina_parent=self.parent)
-        self.cubes["cube_0_0_p1"] = Cubie(position=(0, 0, 1.5), face_colors="----G-", ursina_parent=self.parent)
-        self.cubes["cube_0_0_m1"] = Cubie(position=(0, 0, -1.5), face_colors="-----B", ursina_parent=self.parent)
-        self.cubes["cube_p1_0_0"] = Cubie(position=(1.5, 0, 0), face_colors="R-----", ursina_parent=self.parent)
-        self.cubes["cube_m1_0_0"] = Cubie(position=(-1.5, 0, 0), face_colors="-O----", ursina_parent=self.parent)
-        return
+        self.cubes["cube_0_p1_0"] = Cubie(position=(0, d, 0), face_colors="W-----", ursina_parent=self.parent)
+        self.cubes["cube_0_m1_0"] = Cubie(position=(0, -d, 0), face_colors="-Y----", ursina_parent=self.parent)
+        self.cubes["cube_0_0_p1"] = Cubie(position=(0, 0, d), face_colors="----G-", ursina_parent=self.parent)
+        self.cubes["cube_0_0_m1"] = Cubie(position=(0, 0, -d), face_colors="-----B", ursina_parent=self.parent)
+        self.cubes["cube_p1_0_0"] = Cubie(position=(d, 0, 0), face_colors="--R---", ursina_parent=self.parent)
+        self.cubes["cube_m1_0_0"] = Cubie(position=(-d, 0, 0), face_colors="---O--", ursina_parent=self.parent)
         # Edges:
-        self.cubes["cube_p1_p1_0"] = Cubie(position=(1.5, 1.5, 0), ursina_parent=self.parent)
-        self.cubes["cube_p1_m1_0"] = Cubie(position=(1.5, -1.5, 0), ursina_parent=self.parent)
-        self.cubes["cube_m1_p1_0"] = Cubie(position=(-1.5, 1.5, 0), ursina_parent=self.parent)
-        self.cubes["cube_m1_m1_0"] = Cubie(position=(-1.5, -1.5, 0), ursina_parent=self.parent)
-        self.cubes["cube_0_p1_p1"] = Cubie(position=(0, 1.5, 1.5), ursina_parent=self.parent)
-        self.cubes["cube_0_p1_m1"] = Cubie(position=(0, 1.5, -1.5), ursina_parent=self.parent)
-        self.cubes["cube_0_m1_p1"] = Cubie(position=(0, -1.5, 1.5), ursina_parent=self.parent)
-        self.cubes["cube_0_m1_m1"] = Cubie(position=(0, -1.5, -1.5), ursina_parent=self.parent)
-        self.cubes["cube_p1_0_p1"] = Cubie(position=(1.5, 0, 1.5), ursina_parent=self.parent)
-        self.cubes["cube_p1_0_m1"] = Cubie(position=(1.5, 0, -1.5), ursina_parent=self.parent)
-        self.cubes["cube_m1_0_p1"] = Cubie(position=(-1.5, 0, 1.5), ursina_parent=self.parent)
-        self.cubes["cube_m1_0_m1"] = Cubie(position=(-1.5, 0, -1.5), ursina_parent=self.parent)
+        self.cubes["cube_p1_p1_0"] = Cubie(position=(d, d, 0), face_colors="W-R---", ursina_parent=self.parent)
+        self.cubes["cube_p1_m1_0"] = Cubie(position=(d, -d, 0), face_colors="-YR---", ursina_parent=self.parent)
+        self.cubes["cube_m1_p1_0"] = Cubie(position=(-d, d, 0), face_colors="W--O--", ursina_parent=self.parent)
+        self.cubes["cube_m1_m1_0"] = Cubie(position=(-d, -d, 0), face_colors="-Y-O--", ursina_parent=self.parent)
+        self.cubes["cube_0_p1_p1"] = Cubie(position=(0, d, d), face_colors="W---G-", ursina_parent=self.parent)
+        self.cubes["cube_0_p1_m1"] = Cubie(position=(0, d, -d), face_colors="W----B", ursina_parent=self.parent)
+        self.cubes["cube_0_m1_p1"] = Cubie(position=(0, -d, d), face_colors="-Y--G-", ursina_parent=self.parent)
+        self.cubes["cube_0_m1_m1"] = Cubie(position=(0, -d, -d), face_colors="-Y---B", ursina_parent=self.parent)
+        self.cubes["cube_p1_0_p1"] = Cubie(position=(d, 0, d), face_colors="--R-G-", ursina_parent=self.parent)
+        self.cubes["cube_p1_0_m1"] = Cubie(position=(d, 0, -d), face_colors="--R--B", ursina_parent=self.parent)
+        self.cubes["cube_m1_0_p1"] = Cubie(position=(-d, 0, d), face_colors="---OG-", ursina_parent=self.parent)
+        self.cubes["cube_m1_0_m1"] = Cubie(position=(-d, 0, -d), face_colors="---O-B", ursina_parent=self.parent)
         # Corners:
-        self.cubes["cube_p1_p1_p1"] = Cubie(position=(1.5, 1.5, 1.5), ursina_parent=self.parent)
-        self.cubes["cube_p1_p1_m1"] = Cubie(position=(1.5, 1.5, -1.5), ursina_parent=self.parent)
-        self.cubes["cube_p1_m1_p1"] = Cubie(position=(1.5, -1.5, 1.5), ursina_parent=self.parent)
-        self.cubes["cube_p1_m1_m1"] = Cubie(position=(1.5, -1.5, -1.5), ursina_parent=self.parent)
-        self.cubes["cube_m1_p1_p1"] = Cubie(position=(-1.5, 1.5, 1.5), ursina_parent=self.parent)
-        self.cubes["cube_m1_p1_m1"] = Cubie(position=(-1.5, 1.5, -1.5), ursina_parent=self.parent)
-        self.cubes["cube_m1_m1_p1"] = Cubie(position=(-1.5, -1.5, 1.5), ursina_parent=self.parent)
-        self.cubes["cube_m1_m1_m1"] = Cubie(position=(-1.5, -1.5, -1.5), ursina_parent=self.parent)
+        self.cubes["cube_p1_p1_p1"] = Cubie(position=(d, d, d), face_colors="W-R-G-", ursina_parent=self.parent)
+        self.cubes["cube_p1_p1_m1"] = Cubie(position=(d, d, -d), face_colors="W-R--B", ursina_parent=self.parent)
+        self.cubes["cube_p1_m1_p1"] = Cubie(position=(d, -d, d), face_colors="-YR-G-", ursina_parent=self.parent)
+        self.cubes["cube_p1_m1_m1"] = Cubie(position=(d, -d, -d), face_colors="-YR--B", ursina_parent=self.parent)
+        self.cubes["cube_m1_p1_p1"] = Cubie(position=(-d, d, d), face_colors="W--OG-", ursina_parent=self.parent)
+        self.cubes["cube_m1_p1_m1"] = Cubie(position=(-d, d, -d), face_colors="W--O-B", ursina_parent=self.parent)
+        self.cubes["cube_m1_m1_p1"] = Cubie(position=(-d, -d, d), face_colors="-Y-OG-", ursina_parent=self.parent)
+        self.cubes["cube_m1_m1_m1"] = Cubie(position=(-d, -d, -d), face_colors="-Y-O-B", ursina_parent=self.parent)
 

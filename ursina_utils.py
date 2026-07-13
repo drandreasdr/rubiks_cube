@@ -1,5 +1,10 @@
 import ursina
 
+# We want to use a right-oriented coordinate system, but ursina uses a left-oriented one. So we reverse the z axis,
+# and make sure the utilities in this module work such that we are effectively working with a right-oriented coordinate system in the rest of the code.
+
+CUBIE_HALF_SIZE = 0.5
+
 COLORS = {
     'W': ursina.color.white,
     'Y': ursina.color.yellow,
@@ -15,18 +20,27 @@ def create_cube(face_colors, parent):
 
     # The order is UDFBRL:
     face_data = [
-        ((0, 0.5, 0), (90, 0, 0), face_colors[0]),
-        ((0, -0.5, 0), (-90, 0, 0), face_colors[1]),
-        ((0.5, 0, 0), (0, -90, 0), face_colors[2]),
-        ((-0.5, 0, 0), (0, 90, 0), face_colors[3]),
-        ((0, 0, 0.5), (0, 180, 0), face_colors[4]),
-        ((0, 0, -0.5), (0, 0, 0), face_colors[5]),
+        ((0, CUBIE_HALF_SIZE, 0), (90, 0, 0), face_colors[0]),
+        ((0, -CUBIE_HALF_SIZE, 0), (-90, 0, 0), face_colors[1]),
+        ((CUBIE_HALF_SIZE, 0, 0), (0, -90, 0), face_colors[2]),
+        ((-CUBIE_HALF_SIZE, 0, 0), (0, 90, 0), face_colors[3]),
+        ((0, 0, -CUBIE_HALF_SIZE), (0, 0, 0), face_colors[4]),
+        ((0, 0, CUBIE_HALF_SIZE), (0, 180, 0), face_colors[5]),
+    ]
+
+    face_data2 = [
+        ((0, CUBIE_HALF_SIZE, 0), (90, 0, 0), "W"),
+        ((0, -CUBIE_HALF_SIZE, 0), (-90, 0, 0), "Y"),
+        ((CUBIE_HALF_SIZE, 0, 0), (0, -90, 0), "R"),
+        ((-CUBIE_HALF_SIZE, 0, 0), (0, 90, 0), "O"),
+        ((0, 0, -CUBIE_HALF_SIZE), (0, 0, 0), "G"),
+        ((0, 0, CUBIE_HALF_SIZE), (0, 180, 0), "B"),
     ]
     
     cube = ursina.Entity(position=(0, 0, 0), parent=parent)
     
     for offset, rotation, color_key in face_data:
-        print(f"Creating face with color: {color_key} -> {COLORS[color_key]}")
+        print(f"Creating face with color: {color_key} -> {COLORS[color_key]}, and position: {offset}, rotation: {rotation}")
         ursina.Entity(
             parent=cube,
             model='quad',
@@ -39,17 +53,31 @@ def create_cube(face_colors, parent):
     return cube
 
 
-def create_axis_helper(length=2, thickness=0.03, parent=None):
-    """Create RGB coordinate axes: X=red, Y=green, Z=blue."""
-    ursina.Entity(model='cube', color=ursina.color.red,
+def update_entity_pose(entity, position, orientation):
+    x, y, z = position
+    entity.position = (x, y, -z)
+    entity.rotation = orientation
+
+
+def create_axis_helper(parent):
+    """
+    Create a right-oriented RGB coordinate axes: X=red, Y=green, Z=blue.
+    """
+    length = 2
+    thickness = 0.03
+    x_axis_color = ursina.color.rgb(0.55, 0.0, 0.0)
+    y_axis_color = ursina.color.rgb(0.0, 0.47, 0.0)
+    z_axis_color = ursina.color.rgb(0.0, 0.0, 0.55)
+
+    ursina.Entity(model='cube', color=x_axis_color,
                   scale=(length, thickness, thickness), position=(length / 2, 0, 0), parent=parent)
-    ursina.Entity(model='cube', color=ursina.color.green,
+    ursina.Entity(model='cube', color=y_axis_color,
                   scale=(thickness, length, thickness), position=(0, length / 2, 0), parent=parent)
-    ursina.Entity(model='cube', color=ursina.color.blue,
-                  scale=(thickness, thickness, length), position=(0, 0, length / 2), parent=parent)
-    ursina.Entity(model='cube', color=ursina.color.red,
+    ursina.Entity(model='cube', color=z_axis_color,
+                  scale=(thickness, thickness, length), position=(0, 0, -length / 2), parent=parent)
+    ursina.Entity(model='cube', color=x_axis_color,
                   scale=(0.1, 0.1, 0.1), position=(length, 0, 0), parent=parent)
-    ursina.Entity(model='cube', color=ursina.color.green,
+    ursina.Entity(model='cube', color=y_axis_color,
                   scale=(0.1, 0.1, 0.1), position=(0, length, 0), parent=parent)
-    ursina.Entity(model='cube', color=ursina.color.blue,
-                  scale=(0.1, 0.1, 0.1), position=(0, 0, length), parent=parent)
+    ursina.Entity(model='cube', color=z_axis_color,
+                  scale=(0.1, 0.1, 0.1), position=(0, 0, -length), parent=parent)

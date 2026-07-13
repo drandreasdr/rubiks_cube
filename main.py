@@ -10,14 +10,14 @@ app = ursina.Ursina()
 # Create a parent entity to hold all cubes
 scene = ursina.Entity()
 
-ursina_utils.create_axis_helper(parent=scene)
-cube_group = cube_group.CubeGroup(parent=scene)
+ursina_utils.create_axis_helper(scene)
+cube_group = cube_group.CubeGroup(scene)
 
 sun = ursina.PointLight(shadows=True, intensity=0.8, position=(5, 5, -5), range=20)
 
 ambient = ursina.AmbientLight(color=ursina.color.rgb(180, 180, 180))
 
-ursina.camera.position = (0, 0, -10)
+ursina.camera.position = (0, 0, -20)
 ursina.camera.look_at(ursina.Vec3(0, 0, 0))
 
 # rotate whole grid as a group
