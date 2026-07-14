@@ -35,7 +35,7 @@ class CubeGroup:
         self.create_cubes()
 
     def create_cubes(self):
-        d = ursina_utils.CUBIE_HALF_SIZE * 2 * 1.01
+        d = ursina_utils.CUBIE_HALF_SIZE * 2 * 1.02
         self.cubes["cube_0_0_0"] = Cubie(position=(0, 0, 0), face_colors="------", ursina_parent=self.parent)
         # Cross:
         self.cubes["cube_0_p1_0"] = Cubie(position=(0, d, 0), face_colors="W-----", ursina_parent=self.parent)
