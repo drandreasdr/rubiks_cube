@@ -15,3 +15,5 @@ F: green (+z)
 B: blue (-z)
 R: red (+x)
 L: orange (-x)
+
+#U:+y:W, D:-y:Y, F:+z:G, B:-z:B, R:+x:R, L:-x:O
