@@ -3,7 +3,7 @@ import math
 import ursina
 from ursina.shaders import lit_with_shadows_shader
 import ursina_utils
-import cube_group
+import rubiks_cube
 
 app = ursina.Ursina()
 
@@ -11,7 +11,7 @@ app = ursina.Ursina()
 scene = ursina.Entity()
 
 ursina_utils.create_axis_helper(scene)
-cube_group = cube_group.CubeGroup(scene)
+rubiks_cube = rubiks_cube.RubiksCube(scene)
 
 sun = ursina.PointLight(shadows=True, intensity=0.8, position=(5, 5, -5), range=20)
 

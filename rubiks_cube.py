@@ -20,47 +20,24 @@ class Cubie:
 
         self.ursina_entity = ursina_utils.create_cube(face_colors=self.face_colors, parent=ursina_parent)
 
-    def update_pose(self, position, orientation):
+    def update_pose(self, position_ursina, euler_angles_ursina):
         """
         Update the cubie's position and orientation in 3D space.
-        :param position: A numpy array representing the cubie's position in normalized integer coordinates, i.e. the number of cubie units away from the center of the Rubik's cube (-1, 0, or 1)
-        :param orientation: A 3D numpy array representing the cubie's orientation as a unit vector that represents the outward normal direction of the cubie's top face.
+        :param position_ursina: A numpy array representing the cubie's position in left-handed ursina coordinates.
+        :param euler_angles_ursina: A numpy array representing the cubie's orientation as Euler angles in left-handed ursina coordinates.
         """
-        transformed_position = position * CUBIE_DISTANCE_UNIT
+        ursina_utils.update_entity_pose(self.ursina_entity, position_ursina, euler_angles_ursina)
 
-        direction = np.asarray(orientation, dtype=float)
-        direction = direction / np.linalg.norm(direction)
-
-        # TODO figure this out. Probably make a coordinate transformation utils module to sort this out. Also, perhaps this transformation shouldn't happen here but rather
-        # perhaps the animator will pre-compute the arc motion and push it right in here. I may want to have two update methods perhaps? One that takes this normalized unit input,
-        # and one that directly inputs whatever ursina expects. Although the ursina_utils module should convert from right-handed to left-handed coordinates
-
-        # Convert the direction vector to a rotation matrix and then to Euler angles.
-        reference_vector = np.array([0.0, 1.0, 0.0], dtype=float)
-        dot_product = np.dot(reference_vector, direction)
-        cross_product = np.cross(reference_vector, direction)
-
-        if np.linalg.norm(cross_product) < 1e-12:
-            if dot_product < 0:
-                rotation = R.from_rotvec(np.pi * np.array([1.0, 0.0, 0.0]))
-            else:
-                rotation = R.identity()
-        else:
-            axis = cross_product / np.linalg.norm(cross_product)
-            angle = np.arctan2(np.linalg.norm(cross_product), dot_product)
-            rotation = R.from_rotvec(axis * angle)
-
-        euler_angles = rotation.as_euler('xyz', degrees=True)
-        transformed_orientation = np.array([euler_angles[0], euler_angles[1], -euler_angles[2]], dtype=float)
-
-        ursina_utils.update_entity_pose(self.ursina_entity, transformed_position, transformed_orientation)
-
-class CubeGroup:
+class RubiksCube:
+    """
+    Represents a Rubik's Cube as a collection of Cubie objects.
+    This class is for managing the pose and visuals for all cubies.
+    """
     def __init__(self, parent):
         self.parent = parent
         self.cubies = {}
-        self.positions = {}
-        self.orientations = {}
+        self.grid_positions = {}
+        self.grid_orientations = {}
         self.cubes = self.cubies
         self.create_cubes()
 
@@ -97,13 +74,15 @@ class CubeGroup:
 
         for cubie_id, position, face_colors in cubie_specs:
             cubie = Cubie(face_colors, self.parent)
-            position_array = np.array(position, dtype=float)
+            position_array = np.array(position, dtype=float)*CUBIE_DISTANCE_UNIT
             self.cubies[cubie_id] = cubie
-            self.positions[cubie_id] = position_array
-            self.orientations[cubie_id] = np.array([0, 1, 0], dtype=float)  # Default orientation: top face pointing up
+            self.grid_positions[cubie_id] = position_array
+            self.grid_orientations[cubie_id] = np.eye(3, dtype=float)  # Default orientation: unit rotation matrix
+            
+            dummy_orientation = np.array([0, 0, 0], dtype=float)
 
-            self.cubies[cubie_id].update_pose(position=self.positions[cubie_id],
-                                              orientation=self.orientations[cubie_id])
+            self.cubies[cubie_id].update_pose(self.grid_positions[cubie_id],
+                                              dummy_orientation)
 
 
 
