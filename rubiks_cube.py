@@ -74,10 +74,9 @@ class RubiksCube:
 
         for cubie_id, position, face_colors in cubie_specs:
             cubie = Cubie(face_colors, self.parent)
-            position_array = np.array(position, dtype=float)*CUBIE_DISTANCE_UNIT
             self.cubies[cubie_id] = cubie
-            self.grid_positions[cubie_id] = position_array
-            self.grid_orientations[cubie_id] = np.eye(3, dtype=float)  # Default orientation: unit rotation matrix
+            self.grid_positions[cubie_id] = np.array(position, dtype=float)*CUBIE_DISTANCE_UNIT
+            self.grid_orientations[cubie_id] = np.eye(3, dtype=float)
             
             dummy_orientation = np.array([0, 0, 0], dtype=float)
 
