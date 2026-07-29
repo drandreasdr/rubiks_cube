@@ -26,7 +26,8 @@ class Cubie:
         :param position_ursina: A numpy array representing the cubie's position in left-handed ursina coordinates.
         :param euler_angles_ursina: A numpy array representing the cubie's orientation as Euler angles in left-handed ursina coordinates.
         """
-        ursina_utils.update_entity_pose(self.ursina_entity, position_ursina, euler_angles_ursina)
+        self.ursina_entity.position = position_ursina
+        self.ursina_entity.orientation = euler_angles_ursina
 
 class RubiksCube:
     """
@@ -80,8 +81,8 @@ class RubiksCube:
             
             dummy_orientation = np.array([0, 0, 0], dtype=float)
 
-            self.cubies[cubie_id].update_pose(self.grid_positions[cubie_id],
-                                              dummy_orientation)
+            ursina_position = ursina_utils.convert_to_ursina_position(self.grid_positions[cubie_id])
+            self.cubies[cubie_id].update_pose(ursina_position, dummy_orientation)
 
 
 

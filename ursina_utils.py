@@ -1,4 +1,6 @@
+import numpy as np
 import ursina
+from scipy.spatial.transform import Rotation as R
 
 # We want to use a right-oriented coordinate system, but ursina uses a left-oriented one. So we reverse the z axis,
 # and make sure the utilities in this module work such that we are effectively working with a right-oriented coordinate system in the rest of the code.
@@ -53,12 +55,6 @@ def create_cube(face_colors, parent):
     return cube
 
 
-def update_entity_pose(entity, position, orientation):
-    x, y, z = position
-    entity.position = (x, y, -z)
-    entity.rotation = orientation
-
-
 def create_axis_helper(parent):
     """
     Create a right-oriented RGB coordinate axes: X=red, Y=green, Z=blue.
@@ -81,3 +77,31 @@ def create_axis_helper(parent):
                   scale=(0.1, 0.1, 0.1), position=(0, length, 0), parent=parent)
     ursina.Entity(model='cube', color=z_axis_color,
                   scale=(0.1, 0.1, 0.1), position=(0, 0, -length), parent=parent)
+    
+
+def convert_to_ursina_position(position_right_handed):
+    position = np.asarray(position_right_handed, dtype=float)
+    position[2] = -position[2]
+    return tuple(position.tolist())
+
+
+def convert_to_ursina_euler_angles(rotation_matrix_right_handed):
+    """
+    Convert a right-handed rotation matrix to Ursina Euler angles.
+
+    Ursina uses a left-handed coordinate system with Z inverted, so we flip the
+    Z axis of the rotation matrix and then extract Euler angles.
+    """
+    if rotation_matrix_right_handed.shape != (3, 3):
+        raise ValueError("rotation_matrix_right_handed must be a 3x3 matrix")
+
+    # Convert the right-handed rotation to the left-handed Ursina frame by flipping z
+    flip_z = np.diag([1.0, 1.0, -1.0])
+    ursina_matrix = flip_z @ rotation_matrix_right_handed @ flip_z
+
+    # SciPy returns angles in radians; convert to degrees for Ursina.
+    rotation = R.from_matrix(ursina_matrix)
+    euler_angles = rotation.as_euler('xyz', degrees=True)
+
+    return tuple(euler_angles.tolist())
+

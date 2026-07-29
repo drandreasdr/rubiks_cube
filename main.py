@@ -34,4 +34,9 @@ def update():
     scene.rotation_x = 16 * math.sin(wave_time)
     scene.rotation_z = 8 * math.sin(wave_time * 0.7)
 
+
+def input(key):
+    if key == 'escape':
+        ursina.application.quit()
+
 app.run()

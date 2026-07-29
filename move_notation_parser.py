@@ -1,17 +1,9 @@
 import re
+import move
+from constants import CubeFace
 
 
 VALID_MOVE_RE = re.compile(r"^([UDFBLRMESxyzudfblr])([2']?)$")
-
-
-class Move:
-    def __init__(self, top_face, quarter_turns, affected_layers):
-        self.top_face = top_face
-        self.quarter_turns = quarter_turns
-        self.affected_layers = affected_layers
-
-    def __repr__(self):
-        return f"Move(top_face={self.top_face}, quarter_turns={self.quarter_turns}, affected_layers={self.affected_layers})"
 
 
 def parse_move_notation(notation):
@@ -44,41 +36,41 @@ def parse_move_notation(notation):
         modifier = match.group(2)
 
         if face in {"U", "D", "F", "B", "R", "L"}:
-            top_face = face
+            outmost_face = CubeFace[face]
             affected_layers = [0]
         elif face in {"u", "d", "f", "b", "r", "l"}:
-            top_face = face.upper()
+            outmost_face = CubeFace[face.upper()]
             affected_layers = [0, 1]
         elif face in {"M", "E", "S"}:
             if face == "M":
-                top_face = "L"
+                outmost_face = CubeFace.L
             elif face == "E":
-                top_face = "D"
+                outmost_face = CubeFace.D
             elif face == "S":
-                top_face = "F"
+                outmost_face = CubeFace.F
             affected_layers = [1]
         elif face in {"x", "y", "z"}:
             if face == "x":
-                top_face = "R"
+                outmost_face = CubeFace.R
             elif face == "y":
-                top_face = "U"
+                outmost_face = CubeFace.U
             elif face == "z":
-                top_face = "F"
+                outmost_face = CubeFace.F
             affected_layers = [0, 1, 2]
         else:
             raise ValueError(f"unsupported move face: {face}")
 
         if modifier == "'":
-            quarter_turns = -1
+            number_of_quarter_turns = -1
         elif modifier == "2":
-            quarter_turns = 2
+            number_of_quarter_turns = 2
         else:
-            quarter_turns = 1
+            number_of_quarter_turns = 1
 
-        parsed_move = Move(
-            top_face=top_face,
-            quarter_turns=quarter_turns,
+        parsed_move = move.Move(
+            outmost_face=outmost_face,
             affected_layers=affected_layers,
+            number_of_quarter_turns=number_of_quarter_turns
         )
         parsed_moves.append(parsed_move)
 
