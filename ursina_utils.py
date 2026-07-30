@@ -80,6 +80,9 @@ def create_axis_helper(parent):
     
 
 def convert_to_ursina_position(position_right_handed):
+    """
+    Convert a position in a right-handed coordinate system to a position in Ursina's left-handed coordinate system.
+    """
     position = np.asarray(position_right_handed, dtype=float)
     position[2] = -position[2]
     return tuple(position.tolist())
@@ -87,7 +90,7 @@ def convert_to_ursina_position(position_right_handed):
 
 def convert_to_ursina_euler_angles(rotation_matrix_right_handed):
     """
-    Convert a right-handed rotation matrix to Ursina Euler angles.
+    Convert a right-handed rotation matrix to left-handed Ursina Euler angles.
 
     Ursina uses a left-handed coordinate system with Z inverted, so we flip the
     Z axis of the rotation matrix and then extract Euler angles.

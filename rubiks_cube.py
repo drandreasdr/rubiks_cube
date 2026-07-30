@@ -4,45 +4,20 @@ from scipy.spatial.transform import Rotation as R
 
 CUBIE_DISTANCE_UNIT = ursina_utils.CUBIE_HALF_SIZE * 2 * 1.02
 
-
-class Cubie:
-    """Represents a single cubie. Stores an ursina entity for rendering, and abstracts away ursina-specific details.
-    face_colors: A string of length 6, that maps cubie face U, D, F, B, R, L, respectively, to its color (one of W, Y, G, B, R, O).
-                 For instance, the green/white edge cubie has face_colors "W-G---".
-    """
-
-    def __init__(self, face_colors, ursina_parent):
-        self.face_colors = face_colors
-
-        assert isinstance(self.face_colors, str), "face_colors must be a string"
-        assert len(self.face_colors) == 6, "face_colors must be length 6"
-        assert all(c in 'WYGBRO-' for c in self.face_colors), "face_colors must only contain W, Y, G, B, R, O or -"
-
-        self.ursina_entity = ursina_utils.create_cube(face_colors=self.face_colors, parent=ursina_parent)
-
-    def update_pose(self, position_ursina, euler_angles_ursina):
-        """
-        Update the cubie's position and orientation in 3D space.
-        :param position_ursina: A numpy array representing the cubie's position in left-handed ursina coordinates.
-        :param euler_angles_ursina: A numpy array representing the cubie's orientation as Euler angles in left-handed ursina coordinates.
-        """
-        self.ursina_entity.position = position_ursina
-        self.ursina_entity.orientation = euler_angles_ursina
-
 class RubiksCube:
     """
-    Represents a Rubik's Cube as a collection of Cubie objects.
-    This class is for managing the pose and visuals for all cubies.
+    Represents a Rubik's Cube
+    This class is responsible for managing the pose and visuals for all cubies.
+    face_colors_string_map: Each value is a string of length 6, that maps cubie face U, D, F, B, R, L, respectively, to its color (one of W, Y, G, B, R, O).
+        For instance, the green/white edge cubie has face_colors "W-G---".
     """
     def __init__(self, parent):
         self.parent = parent
-        self.cubies = {}
-        self.grid_positions = {}
-        self.grid_orientations = {}
-        self.cubes = self.cubies
-        self.create_cubes()
+        self.ursina_entity_map = {}
+        self.face_colors_string_map = {}
+        self.grid_position_map = {}
+        self.grid_rotation_matrix_map = {}
 
-    def create_cubes(self):
         cubie_specs = (
             ("cube_0_0_0", (0, 0, 0), "------"),
             ("cube_0_p1_0", (0, 1, 0), "W-----"),
@@ -74,15 +49,21 @@ class RubiksCube:
         )
 
         for cubie_id, position, face_colors in cubie_specs:
-            cubie = Cubie(face_colors, self.parent)
-            self.cubies[cubie_id] = cubie
-            self.grid_positions[cubie_id] = np.array(position, dtype=float)*CUBIE_DISTANCE_UNIT
-            self.grid_orientations[cubie_id] = np.eye(3, dtype=float)
-            
-            dummy_orientation = np.array([0, 0, 0], dtype=float)
+            # Validate face colors:
+            assert isinstance(face_colors, str), "face_colors must be a string"
+            assert len(face_colors) == 6, "face_colors must be length 6"
+            assert all(c in 'WYGBRO-' for c in face_colors), "face_colors must only contain W, Y, G, B, R, O or -"
 
-            ursina_position = ursina_utils.convert_to_ursina_position(self.grid_positions[cubie_id])
-            self.cubies[cubie_id].update_pose(ursina_position, dummy_orientation)
+            # Create ursina entity:
+            self.ursina_entity_map[cubie_id] = ursina_utils.create_cube(face_colors=face_colors, parent=self.parent)
+
+            # Initialize pose:
+            self.grid_position_map[cubie_id] = np.array(position, dtype=float)*CUBIE_DISTANCE_UNIT
+            self.grid_rotation_matrix_map[cubie_id] = np.eye(3, dtype=float)
+            dummy_orientation = np.array([0, 0, 0], dtype=float)
+            ursina_position = ursina_utils.convert_to_ursina_position(self.grid_position_map[cubie_id])
+            self.ursina_entity_map[cubie_id].position = ursina_position
+            self.ursina_entity_map[cubie_id].orientation = dummy_orientation
 
 
 
