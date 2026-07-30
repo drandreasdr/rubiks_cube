@@ -42,7 +42,6 @@ def create_cube(face_colors, parent):
     cube = ursina.Entity(position=(0, 0, 0), parent=parent)
     
     for offset, rotation, color_key in face_data:
-        print(f"Creating face with color: {color_key} -> {COLORS[color_key]}, and position: {offset}, rotation: {rotation}")
         ursina.Entity(
             parent=cube,
             model='quad',

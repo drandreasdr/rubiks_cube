@@ -1,5 +1,5 @@
 import re
-import move
+import move_data
 from constants import CubeFace
 
 
@@ -67,7 +67,7 @@ def parse_move_notation(notation):
         else:
             number_of_quarter_turns = 1
 
-        parsed_move = move.Move(
+        parsed_move = move_data.Move(
             outmost_face=outmost_face,
             affected_layers=affected_layers,
             number_of_quarter_turns=number_of_quarter_turns

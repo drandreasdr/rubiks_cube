@@ -1,0 +1,112 @@
+import move_data
+import numpy as np
+import constants
+from constants import CubeFace
+from animation_data import AnimationData
+import ursina_utils
+
+
+def generate_animation_data_from_move_sequence(move_sequence, grid_position_map, grid_rotation_matrix_map):
+    """
+    From a given move sequence, and a given initial pose of a Rubik's cube, generates corresponding animation data
+    """
+
+    animation_data_map = {}
+
+    for cubie_id in grid_position_map.keys():
+        grid_position_array = []
+        grid_rotation_matrix_array = []
+        ursina_position_array = []
+        ursina_euler_angles_array = []
+
+        # Start pose for first iteration:
+        start_position_integer = grid_position_map[cubie_id]
+        start_rotation_matrix_integer = grid_rotation_matrix_map[cubie_id]
+        for move in move_sequence:
+            grid_position, grid_rotation_matrix, ursina_position, ursina_euler_angles = _generate_animation_data_from_move(move, start_position_integer, start_rotation_matrix_integer)
+
+            grid_position_array.append(grid_position)
+            grid_rotation_matrix_array.append(grid_rotation_matrix)
+            ursina_position_array.append(ursina_position)
+            ursina_euler_angles_array.append(ursina_euler_angles)
+
+            # Start pose for next iteration:
+            start_position_integer = grid_position
+            start_rotation_matrix_integer = grid_rotation_matrix
+
+        animation_data_map[cubie_id] = AnimationData(
+            grid_position=grid_position_array,
+            grid_rotation_matrix=grid_rotation_matrix_array,
+            ursina_position=ursina_position_array,
+            ursina_euler_angles=ursina_euler_angles_array,
+        )
+
+    return animation_data_map
+
+def _generate_animation_data_from_move(move, start_position_integer, start_rotation_matrix_integer):
+    move_rotation_matrix_integer = _convert_move_to_integer_rotation_matrix(move)
+    
+    start_position_float = start_position_integer.astype(float)
+    start_rotation_matrix_float = start_rotation_matrix_integer.astype(float)
+
+    grid_position = move_rotation_matrix_integer @ start_position_integer
+    grid_rotation_matrix = move_rotation_matrix_integer @ start_rotation_matrix_integer
+
+    ursina_position = []
+    ursina_euler_angles = []
+    for i in range(constants.NUMBER_OF_ANIMATION_FRAMES_PER_MOVE):
+        rotation_angle = np.pi / 2 * move.number_of_quarter_turns
+        rotation_matrix_float = _convert_move_to_float_rotation_matrix(move, rotation_angle)
+        
+        position = rotation_matrix_float @ start_position_float
+        ursina_position.append(ursina_utils.convert_to_ursina_position(position))
+
+        rotation_matrix = rotation_matrix_float @ start_rotation_matrix_float
+        ursina_euler_angles.append(ursina_utils.convert_to_ursina_euler_angles(rotation_matrix))
+
+    return grid_position, grid_rotation_matrix, ursina_position, ursina_euler_angles
+
+
+def _convert_move_to_integer_rotation_matrix(move):
+    # Construct rotation matrix based on the number of quarter turns:
+    number_of_quarter_turns = move.number_of_quarter_turns % 4
+    sin_value = [0, 1, 0, -1][number_of_quarter_turns]
+    cos_value = [1, 0, -1, 0][number_of_quarter_turns]
+    rotation_matrix_2d = np.array([[cos_value, -sin_value],
+                                   [sin_value, cos_value]], dtype=int)
+    
+    rotation_matrix_3d = _convert_2d_rotation_matrix_to_3d(rotation_matrix_2d, move.outmost_face, dtype=int)
+    
+    return rotation_matrix_3d
+
+
+def _convert_move_to_float_rotation_matrix(move, rotation_angle):
+    # Construct rotation matrix based on the rotation angle:
+    sin_value = np.sin(rotation_angle)
+    cos_value = np.cos(rotation_angle)
+    rotation_matrix_2d = np.array([[cos_value, -sin_value],
+                                   [sin_value, cos_value]], dtype=float)
+
+    rotation_matrix_3d = _convert_2d_rotation_matrix_to_3d(rotation_matrix_2d, move.outmost_face, dtype=float)
+    
+    return rotation_matrix_3d
+
+
+def _convert_2d_rotation_matrix_to_3d(rotation_matrix_2d, outmost_face, dtype):
+    # Reverse the rotation matrix for the faces that are in the negative direction along their respective coordinate axis:
+    if outmost_face in {CubeFace.D, CubeFace.B, CubeFace.L}:
+        rotation_matrix_2d = rotation_matrix_2d.T
+
+    # Construct the 3D rotation matrix based on the outmost face:
+    rotation_matrix_3d = np.eye(3, dtype=dtype)
+    if outmost_face in {CubeFace.R, CubeFace.L}:
+        # Rotation around the x-axis:
+        rotation_matrix_3d[0:2, 0:2] = rotation_matrix_2d
+    elif outmost_face in {CubeFace.U, CubeFace.D}:
+        # Rotation around the y-axis:
+        rotation_matrix_3d[0:3:2, 0:3:2] = rotation_matrix_2d
+    elif outmost_face in {CubeFace.F, CubeFace.B}:
+        # Rotation around the z-axis:
+        rotation_matrix_3d[1:3, 1:3] = rotation_matrix_2d
+
+    return rotation_matrix_3d
