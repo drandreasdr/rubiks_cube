@@ -65,5 +65,6 @@ class RubiksCube:
             self.ursina_entity_map[cubie_id].position = ursina_position
             self.ursina_entity_map[cubie_id].orientation = dummy_orientation
 
-
-
+    def update_pose(self, cubie_id, ursina_position, ursina_euler_angles):
+        self.ursina_entity_map[cubie_id].position = ursina_position
+        self.ursina_entity_map[cubie_id].orientation = ursina_euler_angles

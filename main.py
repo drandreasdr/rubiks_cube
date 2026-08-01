@@ -6,6 +6,14 @@ import rubiks_cube
 import animation_generator
 import move_notation_parser
 
+# Input:
+move_sequence_string = "L R U D"
+frames_per_second = 30
+seconds_per_move = 1.0
+
+frames_per_move = max(1, int(frames_per_second * seconds_per_move))
+seconds_per_frame = 1.0 / frames_per_second
+
 app = ursina.Ursina()
 
 # Create a parent entity to hold all cubes
@@ -14,10 +22,11 @@ scene = ursina.Entity()
 # Prepare Rubik's cube:
 rubiks_cube = rubiks_cube.RubiksCube(scene)
 
-move_sequence = move_notation_parser.parse_move_notation("L R U D")
-animation_data = animation_generator.generate_animation_data_from_move_sequence(move_sequence, rubiks_cube.grid_position_map, rubiks_cube.grid_rotation_matrix_map)
-print(animation_data)
-exit()
+move_sequence = move_notation_parser.parse_move_notation(move_sequence_string)
+animation_data_map = animation_generator.generate_animation_data_from_move_sequence(move_sequence,
+                                                                                    rubiks_cube.grid_position_map, 
+                                                                                    rubiks_cube.grid_rotation_matrix_map, 
+                                                                                    frames_per_move)
 
 # Visualization:
 ursina_utils.create_axis_helper(scene)
@@ -30,15 +39,38 @@ ursina.camera.look_at(ursina.Vec3(0, 0, 0))
 rotation = 0
 wave_time = 0
 
+animation_frame_index = 0
+animation_time = 0.0
+max_frames = max(len(animation_data.ursina_position) for animation_data in animation_data_map.values())
+
+
+def update_pose_from_animation_frame(frame_index):
+    for cubie_id, animation_data in animation_data_map.items():
+        rubiks_cube.update_pose(
+            cubie_id,
+            animation_data.ursina_position[frame_index],
+            animation_data.ursina_euler_angles[frame_index],
+        )
+
+
+# Show the first frame immediately.
+# update_pose_from_animation_frame(0)
+
 
 def update():
-    global rotation, wave_time
+    global rotation, wave_time, animation_frame_index, animation_time
     rotation += ursina.time.dt * 20
     wave_time += ursina.time.dt * 2.5
 
     scene.rotation_y = rotation
     scene.rotation_x = 16 * math.sin(wave_time)
     scene.rotation_z = 8 * math.sin(wave_time * 0.7)
+
+    animation_time += ursina.time.dt
+    while animation_time >= seconds_per_frame and animation_frame_index < max_frames - 1:
+        animation_time -= seconds_per_frame
+        animation_frame_index += 1
+        # update_pose_from_animation_frame(animation_frame_index)
 
 
 def input(key):

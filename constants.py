@@ -8,5 +8,3 @@ class CubeFace(Enum):
     R = auto()
     F = auto()
     B = auto()
-
-NUMBER_OF_ANIMATION_FRAMES_PER_MOVE = 30

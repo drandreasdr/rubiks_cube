@@ -6,7 +6,7 @@ from animation_data import AnimationData
 import ursina_utils
 
 
-def generate_animation_data_from_move_sequence(move_sequence, grid_position_map, grid_rotation_matrix_map):
+def generate_animation_data_from_move_sequence(move_sequence, grid_position_map, grid_rotation_matrix_map, frames_per_move):
     """
     From a given move sequence, and a given initial pose of a Rubik's cube, generates corresponding animation data
     """
@@ -22,13 +22,20 @@ def generate_animation_data_from_move_sequence(move_sequence, grid_position_map,
         # Start pose for first iteration:
         start_position_integer = grid_position_map[cubie_id]
         start_rotation_matrix_integer = grid_rotation_matrix_map[cubie_id]
-        for move in move_sequence:
-            grid_position, grid_rotation_matrix, ursina_position, ursina_euler_angles = _generate_animation_data_from_move(move, start_position_integer, start_rotation_matrix_integer)
+        for move_index, move in enumerate(move_sequence):
+            is_last_move = move_index == len(move_sequence) - 1
+            grid_position, grid_rotation_matrix, ursina_position, ursina_euler_angles = _generate_animation_data_from_move(
+                move,
+                start_position_integer,
+                start_rotation_matrix_integer,
+                frames_per_move,
+                include_final_pose=is_last_move,
+            )
 
             grid_position_array.append(grid_position)
             grid_rotation_matrix_array.append(grid_rotation_matrix)
-            ursina_position_array.append(ursina_position)
-            ursina_euler_angles_array.append(ursina_euler_angles)
+            ursina_position_array.extend(ursina_position)
+            ursina_euler_angles_array.extend(ursina_euler_angles)
 
             # Start pose for next iteration:
             start_position_integer = grid_position
@@ -43,7 +50,8 @@ def generate_animation_data_from_move_sequence(move_sequence, grid_position_map,
 
     return animation_data_map
 
-def _generate_animation_data_from_move(move, start_position_integer, start_rotation_matrix_integer):
+
+def _generate_animation_data_from_move(move, start_position_integer, start_rotation_matrix_integer, frames_per_move, include_final_pose):
     move_rotation_matrix_integer = _convert_move_to_integer_rotation_matrix(move)
     
     start_position_float = start_position_integer.astype(float)
@@ -54,8 +62,15 @@ def _generate_animation_data_from_move(move, start_position_integer, start_rotat
 
     ursina_position = []
     ursina_euler_angles = []
-    for i in range(constants.NUMBER_OF_ANIMATION_FRAMES_PER_MOVE):
-        rotation_angle = np.pi / 2 * move.number_of_quarter_turns
+
+    rotation_angles = np.linspace(
+        0.0,
+        np.pi / 2 * move.number_of_quarter_turns,
+        num=frames_per_move,
+        endpoint=include_final_pose,
+    )
+
+    for rotation_angle in rotation_angles:
         rotation_matrix_float = _convert_move_to_float_rotation_matrix(move, rotation_angle)
         
         position = rotation_matrix_float @ start_position_float
