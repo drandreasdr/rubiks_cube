@@ -5,10 +5,11 @@ import ursina_utils
 import rubiks_cube
 import animation_generator
 import move_notation_parser
+import grid_pose_generator
 
 # Input:
 #move_sequence_string = "U"
-move_sequence_string = "U"
+move_sequence_string = "L"
 frames_per_second = 30
 seconds_per_move = 5.0
 
@@ -24,9 +25,14 @@ scene = ursina.Entity()
 rubiks_cube = rubiks_cube.RubiksCube(scene)
 
 move_sequence = move_notation_parser.parse_move_notation(move_sequence_string)
+
+grid_position_array_map, grid_rotation_matrix_array_map = grid_pose_generator.generate_grid_pose_sequence_from_move_sequence(move_sequence,
+                                                                                                                             rubiks_cube.grid_position_map,
+                                                                                                                             rubiks_cube.grid_rotation_matrix_map)
+
 animation_data_map = animation_generator.generate_animation_data_from_move_sequence(move_sequence,
-                                                                                    rubiks_cube.grid_position_map, 
-                                                                                    rubiks_cube.grid_rotation_matrix_map, 
+                                                                                    grid_position_array_map,
+                                                                                    grid_rotation_matrix_array_map,
                                                                                     frames_per_move)
 
 # Visualization:
