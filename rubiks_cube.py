@@ -2,8 +2,6 @@ import ursina_utils
 import numpy as np
 from scipy.spatial.transform import Rotation as R
 
-CUBIE_DISTANCE_UNIT = ursina_utils.CUBIE_HALF_SIZE * 2 * 1.02
-
 class RubiksCube:
     """
     Represents a Rubik's Cube
@@ -58,7 +56,7 @@ class RubiksCube:
             self.ursina_entity_map[cubie_id] = ursina_utils.create_cube(face_colors=face_colors, parent=self.parent)
 
             # Initialize pose:
-            self.grid_position_map[cubie_id] = np.array(position, dtype=float)*CUBIE_DISTANCE_UNIT
+            self.grid_position_map[cubie_id] = np.array(position, dtype=float)
             self.grid_rotation_matrix_map[cubie_id] = np.eye(3, dtype=float)
             dummy_orientation = np.array([0, 0, 0], dtype=float)
             ursina_position = ursina_utils.convert_to_ursina_position(self.grid_position_map[cubie_id])

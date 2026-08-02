@@ -8,3 +8,7 @@ class CubeFace(Enum):
     R = auto()
     F = auto()
     B = auto()
+
+CUBIE_HALF_SIZE = 0.5
+
+CUBIE_DISTANCE_UNIT = CUBIE_HALF_SIZE * 2 * 1.02

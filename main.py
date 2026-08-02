@@ -7,9 +7,11 @@ import animation_generator
 import move_notation_parser
 
 # Input:
-move_sequence_string = "L R U D"
+#move_sequence_string = "L R U D"
+move_sequence_string = "U"
 frames_per_second = 30
-seconds_per_move = 1.0
+#seconds_per_move = 1.0
+seconds_per_move = 10.0
 
 frames_per_move = max(1, int(frames_per_second * seconds_per_move))
 seconds_per_frame = 1.0 / frames_per_second
@@ -54,7 +56,7 @@ def update_pose_from_animation_frame(frame_index):
 
 
 # Show the first frame immediately.
-# update_pose_from_animation_frame(0)
+update_pose_from_animation_frame(0)
 
 
 def update():
@@ -62,6 +64,9 @@ def update():
     rotation += ursina.time.dt * 20
     wave_time += ursina.time.dt * 2.5
 
+    #scene.rotation_y = 0 #rotation
+    #scene.rotation_x = -30 # 16 * math.sin(wave_time)
+    #scene.rotation_z = 0# 8 * math.sin(wave_time * 0.7)
     scene.rotation_y = rotation
     scene.rotation_x = 16 * math.sin(wave_time)
     scene.rotation_z = 8 * math.sin(wave_time * 0.7)
@@ -70,7 +75,7 @@ def update():
     while animation_time >= seconds_per_frame and animation_frame_index < max_frames - 1:
         animation_time -= seconds_per_frame
         animation_frame_index += 1
-        # update_pose_from_animation_frame(animation_frame_index)
+        update_pose_from_animation_frame(animation_frame_index)
 
 
 def input(key):

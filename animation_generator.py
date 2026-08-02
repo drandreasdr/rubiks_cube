@@ -13,6 +13,11 @@ def generate_animation_data_from_move_sequence(move_sequence, grid_position_map,
 
     animation_data_map = {}
 
+    move_index_to_affected_cubie_ids_map = {}
+    for move_index, move in enumerate(move_sequence):
+        affected_cubie_ids = _get_cubie_ids_affected_by_move(move, grid_position_map)
+        move_index_to_affected_cubie_ids_map[move_index] = affected_cubie_ids
+
     for cubie_id in grid_position_map.keys():
         grid_position_array = []
         grid_rotation_matrix_array = []
@@ -24,8 +29,10 @@ def generate_animation_data_from_move_sequence(move_sequence, grid_position_map,
         start_rotation_matrix_integer = grid_rotation_matrix_map[cubie_id]
         for move_index, move in enumerate(move_sequence):
             is_last_move = move_index == len(move_sequence) - 1
+            print(f"Generating animation data for cubie {cubie_id} affected by move {move_index}: {move}, is_affected_by_move: {cubie_id in move_index_to_affected_cubie_ids_map[move_index]}")
             grid_position, grid_rotation_matrix, ursina_position, ursina_euler_angles = _generate_animation_data_from_move(
                 move,
+                cubie_id in move_index_to_affected_cubie_ids_map[move_index],
                 start_position_integer,
                 start_rotation_matrix_integer,
                 frames_per_move,
@@ -51,8 +58,33 @@ def generate_animation_data_from_move_sequence(move_sequence, grid_position_map,
     return animation_data_map
 
 
-def _generate_animation_data_from_move(move, start_position_integer, start_rotation_matrix_integer, frames_per_move, include_final_pose):
-    move_rotation_matrix_integer = _convert_move_to_integer_rotation_matrix(move)
+def _get_cubie_ids_affected_by_move(move, grid_position_map):
+    affected_x_indices = []
+    affected_y_indices = []
+    affected_z_indices = []
+    if move.outmost_face == CubeFace.R:
+        affected_x_indices = [1 - layer for layer in move.affected_layers]
+    if move.outmost_face == CubeFace.L:
+        affected_x_indices = [-1 + layer for layer in move.affected_layers]
+    if move.outmost_face == CubeFace.U:
+        affected_y_indices = [1 - layer for layer in move.affected_layers]
+    if move.outmost_face == CubeFace.D:
+        affected_y_indices = [-1 + layer for layer in move.affected_layers]
+    if move.outmost_face == CubeFace.F:
+        affected_z_indices = [1 - layer for layer in move.affected_layers]
+    if move.outmost_face == CubeFace.B:
+        affected_z_indices = [-1 + layer for layer in move.affected_layers]
+
+    if affected_x_indices:
+        return [cubie_id for cubie_id, position in grid_position_map.items() if position[0] in affected_x_indices]
+    if affected_y_indices:
+        return [cubie_id for cubie_id, position in grid_position_map.items() if position[1] in affected_y_indices]
+    if affected_z_indices:
+        return [cubie_id for cubie_id, position in grid_position_map.items() if position[2] in affected_z_indices]    
+
+
+def _generate_animation_data_from_move(move, is_affected_by_move, start_position_integer, start_rotation_matrix_integer, frames_per_move, include_final_pose):
+    move_rotation_matrix_integer = _convert_move_to_integer_rotation_matrix(move, is_affected_by_move)
     
     start_position_float = start_position_integer.astype(float)
     start_rotation_matrix_float = start_rotation_matrix_integer.astype(float)
@@ -63,9 +95,10 @@ def _generate_animation_data_from_move(move, start_position_integer, start_rotat
     ursina_position = []
     ursina_euler_angles = []
 
+    final_angle = np.pi / 2 * move.number_of_quarter_turns if is_affected_by_move else 0.0
     rotation_angles = np.linspace(
         0.0,
-        np.pi / 2 * move.number_of_quarter_turns,
+        final_angle,
         num=frames_per_move,
         endpoint=include_final_pose,
     )
@@ -82,7 +115,10 @@ def _generate_animation_data_from_move(move, start_position_integer, start_rotat
     return grid_position, grid_rotation_matrix, ursina_position, ursina_euler_angles
 
 
-def _convert_move_to_integer_rotation_matrix(move):
+def _convert_move_to_integer_rotation_matrix(move, is_affected_by_move):
+    if not is_affected_by_move:
+        return np.eye(3, dtype=int)
+    
     # Construct rotation matrix based on the number of quarter turns:
     number_of_quarter_turns = move.number_of_quarter_turns % 4
     sin_value = [0, 1, 0, -1][number_of_quarter_turns]

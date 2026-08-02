@@ -1,11 +1,10 @@
 import numpy as np
 import ursina
 from scipy.spatial.transform import Rotation as R
+from constants import CUBIE_HALF_SIZE, CUBIE_DISTANCE_UNIT
 
 # We want to use a right-oriented coordinate system, but ursina uses a left-oriented one. So we reverse the z axis,
 # and make sure the utilities in this module work such that we are effectively working with a right-oriented coordinate system in the rest of the code.
-
-CUBIE_HALF_SIZE = 0.5
 
 COLORS = {
     'W': ursina.color.white,
@@ -82,7 +81,7 @@ def convert_to_ursina_position(position_right_handed):
     """
     Convert a position in a right-handed coordinate system to a position in Ursina's left-handed coordinate system.
     """
-    position = np.asarray(position_right_handed, dtype=float)
+    position = np.asarray(position_right_handed, dtype=float)*CUBIE_DISTANCE_UNIT
     position[2] = -position[2]
     return tuple(position.tolist())
 
