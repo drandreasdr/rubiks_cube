@@ -55,11 +55,23 @@ class RubiksCube:
             self.ursina_entity_map[cubie_id] = ursina_utils.create_cube(face_colors=face_colors, parent=self.parent)
 
             # Initialize pose:
-            self.grid_position_map[cubie_id] = np.array(position, dtype=int)
-            self.grid_rotation_matrix_map[cubie_id] = np.eye(3, dtype=int)
-            self.ursina_entity_map[cubie_id].position = ursina_utils.convert_to_ursina_position(self.grid_position_map[cubie_id])
-            self.ursina_entity_map[cubie_id].rotation = ursina_utils.convert_to_ursina_euler_angles(self.grid_rotation_matrix_map[cubie_id])
+            self.update_grid_and_ursina_pose(cubie_id,
+                                             np.array(position, dtype=int),
+                                             np.eye(3, dtype=int))
 
-    def update_pose(self, cubie_id, ursina_position, ursina_euler_angles):
+    def update_grid_and_ursina_pose(self, cubie_id, new_grid_position, new_grid_rotation_matrix):
+        """
+        Update the grid pose, and set the corresponding ursina pose
+        """
+        self.grid_position_map[cubie_id] = new_grid_position
+        self.grid_rotation_matrix_map[cubie_id] = new_grid_rotation_matrix
+        self.ursina_entity_map[cubie_id].position = ursina_utils.convert_to_ursina_position(new_grid_position)
+        self.ursina_entity_map[cubie_id].rotation = ursina_utils.convert_to_ursina_euler_angles(new_grid_rotation_matrix)
+
+    def update_only_ursina_pose(self, cubie_id, ursina_position, ursina_euler_angles):
+        """
+        Update only the ursina pose (for animation purposes), without changing the grid pose,
+        Note: Calling this function will make the grid pose inconsistent with the ursina pose until the next time update_grid_and_ursina_pose is called.
+        """
         self.ursina_entity_map[cubie_id].position = ursina_position
         self.ursina_entity_map[cubie_id].rotation = ursina_euler_angles

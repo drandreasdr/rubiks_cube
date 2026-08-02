@@ -19,11 +19,9 @@ def parse_move_notation(notation):
 
     notation = notation.strip()
     if not notation:
-        raise ValueError("notation cannot be empty")
+        return []
 
     tokens = notation.split()
-    if not tokens:
-        raise ValueError("notation must contain at least one move")
 
     parsed_moves = []
 
