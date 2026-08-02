@@ -8,10 +8,9 @@ import move_notation_parser
 import grid_pose_generator
 
 # Input:
-#move_sequence_string = "U"
-move_sequence_string = "L"
+move_sequence_string = "U D"
 frames_per_second = 30
-seconds_per_move = 5.0
+seconds_per_move = 2.0
 
 frames_per_move = max(1, int(frames_per_second * seconds_per_move))
 seconds_per_frame = 1.0 / frames_per_second

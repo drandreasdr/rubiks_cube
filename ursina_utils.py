@@ -103,6 +103,7 @@ def convert_to_ursina_euler_angles(rotation_matrix_right_handed):
     # SciPy returns angles in radians; convert to degrees for Ursina.
     rotation = R.from_matrix(ursina_matrix)
     euler_angles = rotation.as_euler('xyz', degrees=True)
+    euler_angles[2] = -euler_angles[2]  # Invert the Z rotation angle to account for left-handed system
 
     return tuple(euler_angles.tolist())
 
