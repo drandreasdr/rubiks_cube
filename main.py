@@ -8,7 +8,7 @@ import move_notation_parser
 
 # Input:
 #move_sequence_string = "U"
-move_sequence_string = "F"
+move_sequence_string = "U"
 frames_per_second = 30
 seconds_per_move = 5.0
 
