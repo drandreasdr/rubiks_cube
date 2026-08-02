@@ -19,17 +19,17 @@ def generate_animation_data_from_move_sequence(move_sequence, grid_position_map,
         move_index_to_affected_cubie_ids_map[move_index] = affected_cubie_ids
 
     for cubie_id in grid_position_map.keys():
-        grid_position_array = []
-        grid_rotation_matrix_array = []
-        ursina_position_array = []
-        ursina_euler_angles_array = []
-
         # Start pose for first iteration:
         start_position_integer = grid_position_map[cubie_id]
         start_rotation_matrix_integer = grid_rotation_matrix_map[cubie_id]
+
+        grid_position_array = [start_position_integer]
+        grid_rotation_matrix_array = [start_rotation_matrix_integer]
+        ursina_position_array = []
+        ursina_euler_angles_array = []
+
         for move_index, move in enumerate(move_sequence):
             is_last_move = move_index == len(move_sequence) - 1
-            print(f"Generating animation data for cubie {cubie_id} affected by move {move_index}: {move}, is_affected_by_move: {cubie_id in move_index_to_affected_cubie_ids_map[move_index]}")
             grid_position, grid_rotation_matrix, ursina_position, ursina_euler_angles = _generate_animation_data_from_move(
                 move,
                 cubie_id in move_index_to_affected_cubie_ids_map[move_index],
@@ -144,20 +144,21 @@ def _convert_move_to_float_rotation_matrix(move, rotation_angle):
 
 
 def _convert_2d_rotation_matrix_to_3d(rotation_matrix_2d, outmost_face, dtype):
-    # Reverse the rotation matrix for the faces that are in the negative direction along their respective coordinate axis:
-    if outmost_face in {CubeFace.D, CubeFace.B, CubeFace.L}:
+    # Transpose the rotation matrix (i.e. reverse the rotation direction) for the faces that are in the negative direction along their respective coordinate axis,
+    # except for y, where we need to transpose for the U face but not for the D face, because of the way the y-axis is oriented in the right-handed coordinate system.
+    if outmost_face in {CubeFace.U, CubeFace.B, CubeFace.L}:
         rotation_matrix_2d = rotation_matrix_2d.T
 
     # Construct the 3D rotation matrix based on the outmost face:
     rotation_matrix_3d = np.eye(3, dtype=dtype)
     if outmost_face in {CubeFace.R, CubeFace.L}:
         # Rotation around the x-axis:
-        rotation_matrix_3d[0:2, 0:2] = rotation_matrix_2d
+        rotation_matrix_3d[1:3, 1:3] = rotation_matrix_2d
     elif outmost_face in {CubeFace.U, CubeFace.D}:
         # Rotation around the y-axis:
         rotation_matrix_3d[0:3:2, 0:3:2] = rotation_matrix_2d
     elif outmost_face in {CubeFace.F, CubeFace.B}:
         # Rotation around the z-axis:
-        rotation_matrix_3d[1:3, 1:3] = rotation_matrix_2d
+        rotation_matrix_3d[0:2, 0:2] = rotation_matrix_2d
 
     return rotation_matrix_3d

@@ -4,8 +4,7 @@ from scipy.spatial.transform import Rotation as R
 
 class RubiksCube:
     """
-    Represents a Rubik's Cube
-    This class is responsible for managing the pose and visuals for all cubies.
+    This class represents a Rubik's Cube, and manages the pose and visuals for all cubies
     face_colors_string_map: Each value is a string of length 6, that maps cubie face U, D, F, B, R, L, respectively, to its color (one of W, Y, G, B, R, O).
         For instance, the green/white edge cubie has face_colors "W-G---".
     """
@@ -56,13 +55,11 @@ class RubiksCube:
             self.ursina_entity_map[cubie_id] = ursina_utils.create_cube(face_colors=face_colors, parent=self.parent)
 
             # Initialize pose:
-            self.grid_position_map[cubie_id] = np.array(position, dtype=float)
-            self.grid_rotation_matrix_map[cubie_id] = np.eye(3, dtype=float)
-            dummy_orientation = np.array([0, 0, 0], dtype=float)
-            ursina_position = ursina_utils.convert_to_ursina_position(self.grid_position_map[cubie_id])
-            self.ursina_entity_map[cubie_id].position = ursina_position
-            self.ursina_entity_map[cubie_id].orientation = dummy_orientation
+            self.grid_position_map[cubie_id] = np.array(position, dtype=int)
+            self.grid_rotation_matrix_map[cubie_id] = np.eye(3, dtype=int)
+            self.ursina_entity_map[cubie_id].position = ursina_utils.convert_to_ursina_position(self.grid_position_map[cubie_id])
+            self.ursina_entity_map[cubie_id].rotation = ursina_utils.convert_to_ursina_euler_angles(self.grid_rotation_matrix_map[cubie_id])
 
     def update_pose(self, cubie_id, ursina_position, ursina_euler_angles):
         self.ursina_entity_map[cubie_id].position = ursina_position
-        self.ursina_entity_map[cubie_id].orientation = ursina_euler_angles
+        self.ursina_entity_map[cubie_id].rotation = ursina_euler_angles
