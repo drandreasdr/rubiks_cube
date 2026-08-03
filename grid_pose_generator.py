@@ -11,29 +11,25 @@ def generate_grid_pose_sequence_from_move_sequence(move_sequence, initial_grid_p
     grid_position_array_map = {}
     grid_rotation_matrix_array_map = {}
 
-    move_index_to_affected_cubie_ids_map = {}
-    for move_index, move in enumerate(move_sequence):
-        affected_cubie_ids = _get_cubie_ids_affected_by_move(move, initial_grid_position_map)
-        move_index_to_affected_cubie_ids_map[move_index] = affected_cubie_ids
+    # Start pose before the move sequence starts:
+    for cubie_id in initial_grid_position_map.keys():    
+        grid_position_array_map[cubie_id] = [initial_grid_position_map[cubie_id]]
+        grid_rotation_matrix_array_map[cubie_id] = [initial_grid_rotation_matrix_map[cubie_id]]
 
-    for cubie_id in initial_grid_position_map.keys():
-        # Start pose for first iteration:
-        grid_position_array = [initial_grid_position_map[cubie_id]]
-        grid_rotation_matrix_array = [initial_grid_rotation_matrix_map[cubie_id]]
+    for move in move_sequence:
+        previous_grid_position_array_map = {cubie_id: grid_position_array_map[cubie_id][-1] for cubie_id in grid_position_array_map.keys()}
+        affected_cubie_ids = _get_cubie_ids_affected_by_move(move, previous_grid_position_array_map)
 
-        for move_index, move in enumerate(move_sequence):
+        for cubie_id in initial_grid_position_map.keys():
             grid_position, grid_rotation_matrix = _generate_grid_pose_sequence_from_move(
                 move,
-                cubie_id in move_index_to_affected_cubie_ids_map[move_index],
-                grid_position_array[-1],
-                grid_rotation_matrix_array[-1]
+                cubie_id in affected_cubie_ids,
+                grid_position_array_map[cubie_id][-1],
+                grid_rotation_matrix_array_map[cubie_id][-1]
             )
 
-            grid_position_array.append(grid_position)
-            grid_rotation_matrix_array.append(grid_rotation_matrix)
-
-        grid_position_array_map[cubie_id] = grid_position_array
-        grid_rotation_matrix_array_map[cubie_id] = grid_rotation_matrix_array
+            grid_position_array_map[cubie_id].append(grid_position)
+            grid_rotation_matrix_array_map[cubie_id].append(grid_rotation_matrix)
 
     return grid_position_array_map, grid_rotation_matrix_array_map
 

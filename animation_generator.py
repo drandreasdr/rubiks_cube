@@ -9,12 +9,11 @@ def generate_animation_data_from_move_sequence(move_sequence, grid_position_arra
     From a given move sequence, and a given initial pose of a Rubik's cube, generates corresponding animation data
     """
 
-    animation_data_map = {}
+    position_buffer = {cubie_id: [] for cubie_id in grid_position_array_map.keys()}
+    euler_angles_buffer = {cubie_id: [] for cubie_id in grid_position_array_map.keys()}
 
-    for cubie_id in grid_position_array_map.keys():
-        ursina_position_array = []
-        ursina_euler_angles_array = []
-        for move_index, move in enumerate(move_sequence):
+    for move_index, move in enumerate(move_sequence):
+        for cubie_id in grid_position_array_map.keys():
             start_position_integer = grid_position_array_map[cubie_id][move_index]
             start_rotation_matrix_integer = grid_rotation_matrix_array_map[cubie_id][move_index]
             end_rotation_matrix_integer = grid_rotation_matrix_array_map[cubie_id][move_index + 1]
@@ -29,12 +28,15 @@ def generate_animation_data_from_move_sequence(move_sequence, grid_position_arra
                 include_final_pose=is_last_move,
             )
 
-            ursina_position_array.extend(ursina_position)
-            ursina_euler_angles_array.extend(ursina_euler_angles)
+            position_buffer[cubie_id].extend(ursina_position)
+            euler_angles_buffer[cubie_id].extend(ursina_euler_angles)
 
+    # Convert buffers to AnimationData objects
+    animation_data_map = {}
+    for cubie_id in position_buffer.keys():
         animation_data_map[cubie_id] = AnimationData(
-            ursina_position=ursina_position_array,
-            ursina_euler_angles=ursina_euler_angles_array,
+            ursina_position=position_buffer[cubie_id],
+            ursina_euler_angles=euler_angles_buffer[cubie_id],
         )
 
     return animation_data_map

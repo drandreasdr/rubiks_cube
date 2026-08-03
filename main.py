@@ -8,8 +8,8 @@ import move_notation_parser
 import grid_pose_generator
 
 # Input:
-scramble_string = "U D"
-solve_string = "D' U'"
+scramble_string = "U D U"
+solve_string = "U' D' U'"
 frames_per_second = 30
 seconds_per_move = 2.0
 
