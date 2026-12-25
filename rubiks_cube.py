@@ -1,6 +1,7 @@
-import ursina_utils
+import panda3d_utils
 import numpy as np
 from scipy.spatial.transform import Rotation as R
+from constants import CUBIE_DISTANCE_UNIT
 
 class RubiksCube:
     """
@@ -10,7 +11,7 @@ class RubiksCube:
     """
     def __init__(self, parent):
         self.parent = parent
-        self.ursina_entity_map = {}
+        self.cubie_node_map = {}
         self.face_colors_string_map = {}
         self.grid_position_map = {}
         self.grid_rotation_matrix_map = {}
@@ -51,27 +52,27 @@ class RubiksCube:
             assert len(face_colors) == 6, "face_colors must be length 6"
             assert all(c in 'WYGBRO-' for c in face_colors), "face_colors must only contain W, Y, G, B, R, O or -"
 
-            # Create ursina entity:
-            self.ursina_entity_map[cubie_id] = ursina_utils.create_cube(face_colors=face_colors, parent=self.parent)
+            self.face_colors_string_map[cubie_id] = face_colors
+            self.cubie_node_map[cubie_id] = panda3d_utils.create_cube(
+                face_colors=face_colors, parent=self.parent, name=cubie_id
+            )
 
             # Initialize pose:
-            self.update_grid_and_ursina_pose(cubie_id,
-                                             np.array(position, dtype=int),
-                                             np.eye(3, dtype=int))
+            self.update_grid_and_render_pose(
+                cubie_id, np.array(position, dtype=int), np.eye(3, dtype=int)
+            )
 
-    def update_grid_and_ursina_pose(self, cubie_id, new_grid_position, new_grid_rotation_matrix):
-        """
-        Update the grid pose, and set the corresponding ursina pose
-        """
-        self.grid_position_map[cubie_id] = new_grid_position
-        self.grid_rotation_matrix_map[cubie_id] = new_grid_rotation_matrix
-        self.ursina_entity_map[cubie_id].position = ursina_utils.convert_to_ursina_position(new_grid_position)
-        self.ursina_entity_map[cubie_id].rotation = ursina_utils.convert_to_ursina_euler_angles(new_grid_rotation_matrix)
+    def update_grid_and_render_pose(self, cubie_id, new_grid_position, new_grid_rotation_matrix):
+        """Commit an exact grid pose and update the corresponding cubie node."""
+        self.grid_position_map[cubie_id] = np.array(new_grid_position, copy=True)
+        self.grid_rotation_matrix_map[cubie_id] = np.array(new_grid_rotation_matrix, copy=True)
+        self.update_render_pose(cubie_id, new_grid_position, R.from_matrix(new_grid_rotation_matrix))
 
-    def update_only_ursina_pose(self, cubie_id, ursina_position, ursina_euler_angles):
+    def update_render_pose(self, cubie_id, position, rotation):
         """
-        Update only the ursina pose (for animation purposes), without changing the grid pose,
-        Note: Calling this function will make the grid pose inconsistent with the ursina pose until the next time update_grid_and_ursina_pose is called.
+        Set an animated pose from a grid-unit position and a SciPy Rotation.
+        The stored grid pose remains unchanged until update_grid_and_render_pose.
         """
-        self.ursina_entity_map[cubie_id].position = ursina_position
-        self.ursina_entity_map[cubie_id].rotation = ursina_euler_angles
+        node = self.cubie_node_map[cubie_id]
+        node.setPos(*(float(value) * CUBIE_DISTANCE_UNIT for value in position))
+        node.setQuat(panda3d_utils.to_panda_quaternion(rotation))

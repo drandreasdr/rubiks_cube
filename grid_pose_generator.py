@@ -1,5 +1,5 @@
 import numpy as np
-from constants import CubeFace
+from constants import FACE_NORMALS
 import rotation_utils
 
 
@@ -47,25 +47,9 @@ def _generate_grid_pose_sequence_from_move(move, is_affected_by_move, start_posi
 
 
 def _get_cubie_ids_affected_by_move(move, grid_position_map):
-    affected_x_indices = []
-    affected_y_indices = []
-    affected_z_indices = []
-    if move.outmost_face == CubeFace.R:
-        affected_x_indices = [1 - layer for layer in move.affected_layers]
-    if move.outmost_face == CubeFace.L:
-        affected_x_indices = [-1 + layer for layer in move.affected_layers]
-    if move.outmost_face == CubeFace.U:
-        affected_y_indices = [1 - layer for layer in move.affected_layers]
-    if move.outmost_face == CubeFace.D:
-        affected_y_indices = [-1 + layer for layer in move.affected_layers]
-    if move.outmost_face == CubeFace.F:
-        affected_z_indices = [1 - layer for layer in move.affected_layers]
-    if move.outmost_face == CubeFace.B:
-        affected_z_indices = [-1 + layer for layer in move.affected_layers]
-
-    if affected_x_indices:
-        return [cubie_id for cubie_id, position in grid_position_map.items() if position[0] in affected_x_indices]
-    if affected_y_indices:
-        return [cubie_id for cubie_id, position in grid_position_map.items() if position[1] in affected_y_indices]
-    if affected_z_indices:
-        return [cubie_id for cubie_id, position in grid_position_map.items() if position[2] in affected_z_indices]    
+    normal = np.asarray(FACE_NORMALS[move.outmost_face], dtype=int)
+    affected_depths = {1 - layer for layer in move.affected_layers}
+    return [
+        cubie_id for cubie_id, position in grid_position_map.items()
+        if np.dot(position, normal) in affected_depths
+    ]

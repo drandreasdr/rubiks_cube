@@ -1,8 +1,9 @@
-import numpy as np
 from dataclasses import dataclass
+
+from scipy.spatial.transform import Rotation
 
 
 @dataclass(frozen=True)
 class AnimationData:
-    ursina_position: list[tuple[float, float, float]]
-    ursina_euler_angles: list[tuple[float, float, float]]
+    positions: list[tuple[float, float, float]]
+    rotations: list[Rotation]

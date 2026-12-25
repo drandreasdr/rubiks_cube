@@ -1,108 +1,77 @@
-import math
-import ursina
-from ursina.shaders import lit_with_shadows_shader
-import ursina_utils
-import rubiks_cube
+"""Panda3D viewer for the backend-independent puzzle and animation code."""
+
+from direct.showbase.ShowBase import ShowBase
+
 import animation_generator
-import move_notation_parser
 import grid_pose_generator
+import move_notation_parser
+import panda3d_utils
+from rubiks_cube import RubiksCube
 
-# Input:
-scramble_string = "U D U"
-solve_string = "U' D' U'"
+
+scramble_string = "U D U R D R' U' D' R U R' D' U'"
+solve_string = "U D R U' R' D U R D' R' U' D' U'"
 frames_per_second = 30
-seconds_per_move = 2.0
-
-frames_per_move = max(1, int(frames_per_second * seconds_per_move))
-seconds_per_frame = 1.0 / frames_per_second
-
-app = ursina.Ursina()
-
-# Create a parent entity to hold all cubes
-scene = ursina.Entity()
-
-# Prepare Rubik's cube:
-rubiks_cube = rubiks_cube.RubiksCube(scene)
-
-scramble_sequence = move_notation_parser.parse_move_notation(scramble_string)
-solve_sequence = move_notation_parser.parse_move_notation(solve_string)
-
-# Generate scramble sequence, and set its final pose as start pose for the solve sequence:
-scramble_grid_position_array_map, scramble_grid_rotation_matrix_array_map = grid_pose_generator.generate_grid_pose_sequence_from_move_sequence(scramble_sequence,
-                                                                                                                                               rubiks_cube.grid_position_map,
-                                                                                                                                               rubiks_cube.grid_rotation_matrix_map)
-last_scramble_grid_position_map = {cubie_id: grid_position_array[-1] for cubie_id, grid_position_array in scramble_grid_position_array_map.items()} 
-last_scramble_grid_rotation_matrix_map = {cubie_id: grid_rotation_matrix_array[-1] for cubie_id, grid_rotation_matrix_array in scramble_grid_rotation_matrix_array_map.items()}
+seconds_per_move = 0.5
 
 
-solve_grid_position_array_map, solve_grid_rotation_matrix_array_map = grid_pose_generator.generate_grid_pose_sequence_from_move_sequence(solve_sequence,
-                                                                                                                                         last_scramble_grid_position_map,
-                                                                                                                                         last_scramble_grid_rotation_matrix_map)
+class RubiksCubeApp(ShowBase):
+    def __init__(self):
+        super().__init__()
+        self.disableMouse()
+        self.setBackgroundColor(0.1, 0.15, 0.2)
+        self.camera.setPos(7, -11, 7)
+        self.camera.lookAt(0, 0, 0)
+        self.accept("escape", self.userExit)
 
-animation_data_map = animation_generator.generate_animation_data_from_move_sequence(solve_sequence,
-                                                                                    solve_grid_position_array_map,
-                                                                                    solve_grid_rotation_matrix_array_map,
-                                                                                    frames_per_move)
+        self.scene = self.render.attachNewNode("rubiks_cube")
+        self.cube = RubiksCube(self.scene)
+        panda3d_utils.create_axis_helper(self.scene)
+        self.frames_per_move = max(1, round(frames_per_second * seconds_per_move))
 
-# Visualization:
-ursina_utils.create_axis_helper(scene)
-sun = ursina.PointLight(shadows=True, intensity=0.8, position=(5, 5, -5), range=20)
-ambient = ursina.AmbientLight(color=ursina.color.rgb(180, 180, 180))
-ursina.camera.position = (0, 0, -20)
-ursina.camera.look_at(ursina.Vec3(0, 0, 0))
-
-# rotate whole grid as a group
-rotation = 0
-wave_time = 0
-
-animation_frame_index = 0
-animation_time = 0.0
-animation_start_delay = 1.5  # seconds to wait before starting move animations
-max_frames = max(len(animation_data.ursina_position) for animation_data in animation_data_map.values())
-
-
-def update_pose_from_animation_frame(frame_index):
-    for cubie_id, animation_data in animation_data_map.items():
-        rubiks_cube.update_only_ursina_pose(
-            cubie_id,
-            animation_data.ursina_position[frame_index],
-            animation_data.ursina_euler_angles[frame_index],
+        scramble = move_notation_parser.parse_move_notation(scramble_string)
+        solve = move_notation_parser.parse_move_notation(solve_string)
+        scramble_positions, scramble_rotations = grid_pose_generator.generate_grid_pose_sequence_from_move_sequence(
+            scramble, self.cube.grid_position_map, self.cube.grid_rotation_matrix_map
         )
+        initial_positions = {key: values[-1] for key, values in scramble_positions.items()}
+        initial_rotations = {key: values[-1] for key, values in scramble_rotations.items()}
+        self.grid_positions, self.grid_rotations = grid_pose_generator.generate_grid_pose_sequence_from_move_sequence(
+            solve, initial_positions, initial_rotations
+        )
+        self.animation = animation_generator.generate_animation_data_from_move_sequence(
+            solve, self.grid_positions, self.grid_rotations, self.frames_per_move
+        )
+        self.max_frames = max(len(data.positions) for data in self.animation.values())
+        self.frame_index = 0
+        self.start_delay = 1.5
+        self._show_frame(0)
+        self.taskMgr.add(self._update_animation, "play_cube_animation")
+
+    def _show_frame(self, frame_index):
+        # Commit exact puzzle state at each move boundary; intermediate frames
+        # update rendering only. This also handles the final and empty sequences.
+        if frame_index % self.frames_per_move == 0:
+            move_index = frame_index // self.frames_per_move
+            for cubie_id in self.animation:
+                self.cube.update_grid_and_render_pose(
+                    cubie_id, self.grid_positions[cubie_id][move_index],
+                    self.grid_rotations[cubie_id][move_index],
+                )
+        else:
+            for cubie_id, data in self.animation.items():
+                self.cube.update_render_pose(
+                    cubie_id, data.positions[frame_index], data.rotations[frame_index]
+                )
+
+    def _update_animation(self, task):
+        elapsed = max(0.0, task.time - self.start_delay)
+        target_frame = min(int(elapsed * frames_per_second), self.max_frames - 1)
+        while self.frame_index < target_frame:
+            self.frame_index += 1
+            self._show_frame(self.frame_index)
+        return task.done if self.frame_index == self.max_frames - 1 else task.cont
 
 
-# Show the first frame immediately.
-update_pose_from_animation_frame(0)
-
-
-def update():
-    global rotation, wave_time, animation_frame_index, animation_time, animation_start_delay
-    rotation += ursina.time.dt * 20
-    wave_time += ursina.time.dt * 2.5
-
-    scene.rotation_y = 0 #rotation
-    scene.rotation_x = -30 # 16 * math.sin(wave_time)
-    scene.rotation_z = 0# 8 * math.sin(wave_time * 0.7)
-    #scene.rotation_y = rotation
-    #scene.rotation_x = 16 * math.sin(wave_time)
-    #scene.rotation_z = 8 * math.sin(wave_time * 0.7)
-
-    # Delay the start of move animations by `animation_start_delay` seconds,
-    # while still updating scene rotation.
-    if animation_start_delay > 0:
-        animation_start_delay -= ursina.time.dt
-        if animation_start_delay < 0:
-            animation_start_delay = 0
-        return
-
-    animation_time += ursina.time.dt
-    while animation_time >= seconds_per_frame and animation_frame_index < max_frames - 1:
-        animation_time -= seconds_per_frame
-        animation_frame_index += 1
-        update_pose_from_animation_frame(animation_frame_index)
-
-
-def input(key):
-    if key == 'escape':
-        ursina.application.quit()
-
-app.run()
+if __name__ == "__main__":
+    RubiksCubeApp().run()
