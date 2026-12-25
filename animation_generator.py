@@ -26,11 +26,11 @@ def generate_animation_data_from_move_sequence(move_sequence, grid_position_arra
             affected = not np.array_equal(grid_rotations[move_index], grid_rotations[move_index + 1])
             final_angle = np.pi / 2 * move.number_of_quarter_turns if affected else 0.0
             for frame in range(frames_per_move):
-                turn = rotation_utils.convert_move_to_rotation(
+                move_rotation = rotation_utils.convert_move_to_rotation(
                     final_angle * frame / frames_per_move, move.outmost_face
                 )
-                positions.append(tuple(turn.apply(start_position)))
-                rotations.append(turn * start_rotation)
+                positions.append(tuple(move_rotation.apply(start_position)))
+                rotations.append(move_rotation * start_rotation)
 
         # An empty move sequence still has one frame showing the start pose.
         positions.append(tuple(float(value) for value in grid_positions[-1]))

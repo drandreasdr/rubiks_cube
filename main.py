@@ -29,18 +29,18 @@ class RubiksCubeApp(ShowBase):
         panda3d_utils.create_axis_helper(self.scene)
         self.frames_per_move = max(1, round(frames_per_second * seconds_per_move))
 
-        scramble = move_notation_parser.parse_move_notation(scramble_string)
-        solve = move_notation_parser.parse_move_notation(solve_string)
+        scramble_sequence = move_notation_parser.parse_move_notation(scramble_string)
+        solve_sequence = move_notation_parser.parse_move_notation(solve_string)
         scramble_positions, scramble_rotations = grid_pose_generator.generate_grid_pose_sequence_from_move_sequence(
-            scramble, self.cube.grid_position_map, self.cube.grid_rotation_matrix_map
+            scramble_sequence, self.cube.grid_position_map, self.cube.grid_rotation_matrix_map
         )
         initial_positions = {key: values[-1] for key, values in scramble_positions.items()}
         initial_rotations = {key: values[-1] for key, values in scramble_rotations.items()}
         self.grid_positions, self.grid_rotations = grid_pose_generator.generate_grid_pose_sequence_from_move_sequence(
-            solve, initial_positions, initial_rotations
+            solve_sequence, initial_positions, initial_rotations
         )
         self.animation = animation_generator.generate_animation_data_from_move_sequence(
-            solve, self.grid_positions, self.grid_rotations, self.frames_per_move
+            solve_sequence, self.grid_positions, self.grid_rotations, self.frames_per_move
         )
         self.max_frames = max(len(data.positions) for data in self.animation.values())
         self.frame_index = 0
